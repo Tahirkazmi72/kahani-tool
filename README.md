@@ -14,6 +14,12 @@ Phir:
 
     /kahani:banao Builder.ai collapse
 
+Topic na ho to:
+
+    /kahani:topic
+
+Yeh pichle 5 din ki 1 lakh se zyada views wali videos dekh kar topic batata hai.
+
 Pehli dafa Claude khud setup karega. Python 3.10 ya naya chahiye, aur ek muft YouTube API key.
 
 Plugin aapke apne computer par chalta hai. Cloud par YouTube aksar transcript nahi deta.
@@ -28,6 +34,7 @@ Home folder mein `Kahani`: `.env` (keys), `kahaniyan` (scripts aur videos), `awa
     python -m pip install -r requirements.txt
     python -m playwright install chromium
     python kahani.py demo
+    python kahani.py topic --din 5 --views 100000
     python kahani.py naya "topic" --minute 10 --shorts 3
     python kahani.py video "folder ka naam"
 

@@ -2,12 +2,13 @@
 Topic se YouTube video tak:
 
   python kahani.py demo                                  bina kisi key ke, dekhne ke liye
+  python kahani.py topic                                 abhi kaunsi kahaniyan chal rahi hain
   python kahani.py naya "Builder.ai collapse"            research aur script (3 minute + 2 Shorts)
   python kahani.py naya "topic" --minute 10 --zaban ur,en --shorts 3
   python kahani.py video "Builder-ai-collapse"           awaaz, animation, video
   python kahani.py upload "Builder-ai-collapse"          YouTube par, private
 """
-import argparse, csv, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, csv, datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -65,6 +66,47 @@ def dhoondo(topic):
         out.append({"id": v["id"], "title": s["title"], "channel": s["channelTitle"],
                     "date": s["publishedAt"][:10], "views": int(v.get("statistics", {}).get("viewCount", 0))})
     return out
+
+
+# "topic" command yeh alfaaz YouTube par dhoondta hai. Har ek search 100 unit leti hai (muft had aam taur par 10,000 roz)
+TALASH = ["company collapse story", "business scandal explained", "rise and fall of company", "fraud documentary",
+          "scam exposed investigation", "billionaire downfall", "bankruptcy explained", "startup failure",
+          "AI company scandal", "crypto scam", "why company failed", "tech company crisis explained",
+          "business case study hindi", "scam story hindi", "company downfall hindi", "fraud kahani urdu"]
+
+
+def mashhoor(din, kam_se_kam, talash):
+    """Pichle chand din ki videos jin ke views had se zyada hain, sab se zyada views pehle."""
+    baad = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=din)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ids = {}
+    for q in talash:
+        r = yt("search", part="id", q=q, type="video", maxResults=50, order="viewCount", publishedAfter=baad)
+        for i in r.get("items", []):
+            ids.setdefault(i["id"]["videoId"], q)
+    out, sab = [], list(ids)
+    for a in range(0, len(sab), 50):
+        for v in yt("videos", part="snippet,statistics,contentDetails", id=",".join(sab[a:a + 50]))["items"]:
+            views, s = int(v.get("statistics", {}).get("viewCount", 0)), v["snippet"]
+            if views > kam_se_kam:
+                out.append({"views": views, "date": s["publishedAt"][:10], "lambai": v["contentDetails"].get("duration", "")[2:],
+                            "zaban": s.get("defaultAudioLanguage", ""), "channel": s["channelTitle"], "title": s["title"],
+                            "link": "https://youtu.be/" + v["id"], "talash": ids[v["id"]]})
+    return sorted(out, key=lambda v: -v["views"])
+
+
+def topic(din, kam_se_kam, talash):
+    env("YOUTUBE_API_KEY")
+    out = mashhoor(din, kam_se_kam, talash or TALASH)
+    if not out:
+        sys.exit(f"Pichle {din} din mein {kam_se_kam:,} se zyada views wali video nahi mili. --din barhayein ya --views kam karein.")
+    f = GHAR / "topics.csv"
+    with open(f, "w", newline="", encoding="utf-8-sig") as fh:
+        w = csv.DictWriter(fh, out[0].keys())
+        w.writeheader()
+        w.writerows(out)
+    for v in out[:100]:
+        print(f"{v['views']:>12,} | {v['date']} | {v['lambai']} | {v['zaban'] or '?'} | {v['channel'][:25]} | {v['title'][:90]} | {v['link']}")
+    print(f"\n{len(out)} videos, pichle {din} din, {kam_se_kam:,} se zyada views. Poori list: {f}")
 
 
 def transcript(vid):
@@ -393,6 +435,9 @@ def haan(sawal):
 
 
 def main():
+    for f in (sys.stdout, sys.stderr):       # Windows par Hindi huroof aur ₹ likhne se program na ruke
+        if hasattr(f, "reconfigure"):
+            f.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(formatter_class=argparse.RawDescriptionHelpFormatter, description=__doc__)
     sub = p.add_subparsers(dest="kaam", required=True)
     n = sub.add_parser("naya", help="topic se research aur script")
@@ -400,6 +445,10 @@ def main():
     n.add_argument("--minute", type=int, default=3, help="lambi video kitne minute ki (1 se 20)")
     n.add_argument("--zaban", default="ur", help="ur, en, ya ur,en")
     n.add_argument("--shorts", type=int, default=2, help="kitne Shorts (0 se 5)")
+    t = sub.add_parser("topic", help="pichle dinon ki mashhoor videos, topic chunne ke liye")
+    t.add_argument("alfaaz", nargs="*", help="apni talash (khali chhorein to aam list), har ek quotes mein")
+    t.add_argument("--din", type=int, default=5, help="kitne din purani tak")
+    t.add_argument("--views", type=int, default=100_000, help="kam se kam views")
     j = sub.add_parser("transcripts", help="sirf 10 videos ke transcript jama karein (Claude key nahi chahiye)")
     j.add_argument("topic", nargs="+")
     c = sub.add_parser("check", help="script ke .json jaanchein")
@@ -421,6 +470,10 @@ def main():
         if not 1 <= a.minute <= 20 or not 0 <= a.shorts <= 5:
             sys.exit("--minute 1 se 20, aur --shorts 0 se 5 tak.")
         research(" ".join(a.topic).strip(), a.minute, z, a.shorts)
+    elif a.kaam == "topic":
+        if a.din < 1 or a.views < 0:
+            sys.exit("--din kam se kam 1, aur --views 0 ya zyada.")
+        topic(a.din, a.views, a.alfaaz)
     elif a.kaam == "transcripts":
         env("YOUTUBE_API_KEY")
         out, docs = jama(" ".join(a.topic).strip())
