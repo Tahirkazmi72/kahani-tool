@@ -10,7 +10,7 @@ Topic: $ARGUMENTS
 
 Tool: `python "${CLAUDE_PLUGIN_ROOT}/tool/kahani.py"`, written KAHANI below. Use `python3` where `python` is missing. The user's files are in the `Kahani` folder in their home directory. Talk to the user in the language they write in, briefly.
 
-If there is no topic, ask for one. A good topic is a story (a rise and fall, or a secret), is being watched now, and is short on Urdu videos. An English topic finds more videos.
+If there is no topic, follow the `kahani:topic` skill, which picks one automatically. A good topic is a story (a rise and fall, or a secret), is being watched now, and is short on Urdu videos. An English topic finds more videos.
 
 ## 1. Setup
 

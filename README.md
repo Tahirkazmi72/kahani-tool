@@ -18,7 +18,7 @@ Topic na ho to:
 
     /kahani:topic
 
-Yeh pichle 5 din ki 1 lakh se zyada views wali videos dekh kar topic batata hai.
+Yeh pichle 5 din ki 1 lakh se zyada views wali videos dekh kar khud topic chunta hai aur research shuru karta hai.
 
 Pehli dafa Claude khud setup karega. Python 3.10 ya naya chahiye, aur ek muft YouTube API key.
 
