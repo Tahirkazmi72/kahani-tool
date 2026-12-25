@@ -1,0 +1,12 @@
+{
+  "name": "tahir-kahani",
+  "description": "YouTube kahani videos banane wala plugin",
+  "owner": { "name": "Syed Tahir Ali Shah" },
+  "plugins": [
+    {
+      "name": "kahani",
+      "source": "./plugins/kahani",
+      "description": "Topic se YouTube video: 10 videos ki research, naya Urdu/English script, awaaz, 3D animation, Shorts"
+    }
+  ]
+}

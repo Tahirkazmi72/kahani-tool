@@ -1,0 +1,7 @@
+youtube-transcript-api>=1.2
+sherpa-onnx==1.12.40
+numpy
+playwright
+imageio-ffmpeg
+google-api-python-client
+google-auth-oauthlib
