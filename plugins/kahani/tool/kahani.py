@@ -311,6 +311,9 @@ def jama(topic):
         except ImportError:
             sys.exit("Pehle yeh chalayein: pip install -r requirements.txt")
         except Exception as e:          # captions band hain, ya YouTube ne roka
+            if type(e).__name__ in ("IpBlocked", "RequestBlocked"):     # baqi videos par bhi yehi hoga
+                print("   YouTube ne filhaal is internet se transcript dena rok diya hai. Kuch ghante baad dobara chalayein.")
+                break
             print(f"   chhori: {v['title'][:50]} ({type(e).__name__})")
             continue
         if t and len(t) > 800:
