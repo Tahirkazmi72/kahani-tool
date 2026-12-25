@@ -12,6 +12,16 @@ Tool: `python "${CLAUDE_PLUGIN_ROOT}/tool/kahani.py"`, written KAHANI below. Use
 
 If there is no topic, follow the `kahani:topic` skill, which picks one automatically. A good topic is a story (a rise and fall, or a secret), is being watched now, and is short on Urdu videos. An English topic finds more videos.
 
+## Automatic mode
+
+When the user came through `kahani:topic`, or asks for everything to be automatic, do not stop for the length, the angle, the opinion or the script. Use 2 Shorts in Urdu unless told otherwise, choose the angle yourself, word the opinion as "meri nazar mein", and go from research to finished mp4 files. In exchange:
+
+- Leave out every fact you could not confirm in original reporting. Do not use `"check": true` to carry one through.
+- If the story turns on an unproven accusation against a named person, stop and show the user the script.
+- If transcripts are blocked, do not try to get round it. Work from original reporting and say so.
+- Check for newer developments just before writing the script; trending stories change daily.
+- At the end show the script, the sources and the mp4 paths, with title, description and tags ready to paste. Uploading and making public still follow section 5.
+
 ## 1. Setup
 
 Run `KAHANI haal`. For each line that says NAHI:
