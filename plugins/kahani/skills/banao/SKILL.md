@@ -47,19 +47,27 @@ Show the user the main facts, the doubtful ones and one or two possible angles. 
 Run `KAHANI format` for the JSON format, scene types and language rules. Write `video-ur.json`, `short-1-ur.json` and so on in the folder (`-en` for English).
 
 - About 8 or 9 scenes per minute, one idea each, 8 to 20 words. Shorts: 6 or 7 scenes, 35 to 50 seconds.
-- Open with the biggest question. Put a turn in the middle. End with the user's opinion, then `follow`.
+- Open with one famous question that ordinary people already ask, tied to the story ("Kya AI ko pyaar ho sakta hai?"), and answer it honestly before the end. Never ask one the facts cannot address.
+- Shorts: scene 1 uses the `hook` visual with that question; every scene has a real `photo` (see below), different from the one before; the last scene asks viewers something they can answer in one word.
+- Put a turn in the middle. End with the user's opinion, then `follow`.
 - Take facts only. Never reuse a video's sentences, order or jokes.
 - Call an accusation an accusation, and include the denial if there is one. Give `source` for numbers and accusations. Set `"check": true` on anything still unconfirmed.
 - For Urdu, `say` is entirely in Devanagari, with numbers and English names spelled out as they sound.
 - Write long videos in parts of about 25 scenes, without repeating.
 
-Run `KAHANI check "<folder>"` and fix what it reports. Show the user `script.md` and wait for their yes.
+**Pictures, for every video.** The look is a documentary: real photographs, slow camera moves, film colour. Run `KAHANI tasveer "<folder>" "search one" "search two"` with 5 to 8 short English searches (the brand, the place, the object), then open `photos/sab.jpg` and choose by eye. Prefer sharp photos at least 1000 px high whose subject survives a vertical crop; set `x` and `y` to that subject. Use a photo only for what it really shows, never as false evidence of an event, and avoid recognizable private people. Use the cartoon `art` only when no honest photo exists. Credits go into `photo_credits`; include them in the description.
+
+**Title and tags, for every video.** Run `KAHANI title "<topic>" "<topic> hindi"` (100 quota units per phrase). It lists the most viewed titles and tags on the same topic. Build the title from the search words those videos share, in a new order with your own wording, and never copy a whole title. Put the main search word in the first 40 characters and keep it under 90. Choose 8 to 12 tags that several of those videos use and that are true of this video; drop channel names, other people's names and anything the video does not cover. Titles must promise only what the video delivers.
+
+Run `KAHANI check "<folder>"` and fix what it reports. Then run `KAHANI jhalak "<folder>"` and look at the `-jhalak.jpg` sheet: fix any scene whose subject is cropped out or whose text is hard to read. Show the user `script.md` and wait for their yes.
 
 ## 4. Video
 
 Run `KAHANI video "<folder>"`, in the background if the tool allows: it takes roughly 2 to 4 times the length of the video. If it stops, run it again; finished scenes are kept. If it asks whether doubtful facts were checked, that is the user's question to answer, not yours.
 
 For the user's own voice, they record each line as `001.wav`, `002.wav` and so on in `video-ur-awaaz` inside the folder, and the command is run again.
+
+Look at a frame from the first second and one from each scene before handing over: the hook must be readable at once, and no text may cover other text.
 
 Tell the user where the mp4 is and ask them to watch all of it.
 

@@ -140,11 +140,17 @@ def music(k, vo):
     return np.tanh(o * 1.1) * .9
 
 
+def foto(g, d, s, i):
+    p = (s.get("photo") or {}).get("file")
+    if p:
+        g.evaluate("a=>photo(...a)", [i, "data:image/jpeg;base64," + base64.b64encode((Path(d) / "photos" / p).read_bytes()).decode()])
+
+
 def tukra(job):
     """Kuch scenes render karta hai. Har scene alag file, taake rukne par dobara wahin se chale."""
     import imageio_ffmpeg
     from playwright.sync_api import sync_playwright
-    scenes, todo, w, h = job
+    scenes, todo, w, h, d = job
     with sync_playwright() as p:
         b = p.chromium.launch()
         g = b.new_page()
@@ -155,6 +161,7 @@ def tukra(job):
         g.evaluate("a=>init(...a)", [w, h])
         g.evaluate("s=>{window.ST=s}", scenes)
         for i, gt, out in todo:
+            foto(g, d, scenes[i], i)
             tmp = out[:-4] + ".tmp.mp4"
             f = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg",
                                   "-framerate", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast",
@@ -186,6 +193,10 @@ def banao(path):
         f.writeframes((music(k, vo) * 32767).astype("<i2").tobytes())
 
     page = hashlib.sha1((HERE / "studio.html").read_bytes()).hexdigest()
+    for s in k["scenes"]:                       # tasveer badle to scene dobara bane
+        p = (s.get("photo") or {}).get("file")
+        if p:
+            s["photo"]["sha"] = hashlib.sha1((path.parent / "photos" / p).read_bytes()).hexdigest()[:12]
     files, todo, gt = [], [], 0
     for i, s in enumerate(k["scenes"]):
         key = json.dumps([page, w, i, round(gt, 3), i == len(k["scenes"]) - 1, k["scenes"][max(0, i - 1):i + 1]], sort_keys=True)
@@ -201,7 +212,7 @@ def banao(path):
             workers = min(2, len(todo))
         done = 0
         with ProcessPoolExecutor(workers) as ex:      # har dafa chand scenes, taake % nazar aaye
-            for n in ex.map(tukra, [(k["scenes"], todo[j:j + 3], w, h) for j in range(0, len(todo), 3)]):
+            for n in ex.map(tukra, [(k["scenes"], todo[j:j + 3], w, h, str(path.parent)) for j in range(0, len(todo), 3)]):
                 done += n
                 print(f"\r   scene {done}/{len(todo)}", end="", flush=True)
         print()
@@ -216,13 +227,48 @@ def banao(path):
     return out
 
 
-def thumbnail(k, out):
+def jhalak(path):
+    """Har scene ki ek tasveer, ek saath: poori video banane se pehle jaanch."""
+    import io
+    from PIL import Image
     from playwright.sync_api import sync_playwright
-    s = next((s for s in k["scenes"] if s["tower"] in ("khokhla", "malba", "thos")), k["scenes"][0])
+    path = Path(path)
+    k = json.loads(path.read_text(encoding="utf-8"))
+    khari = path.stem.startswith("short")
+    for s in k["scenes"]:
+        s["dur"] = 165
+    ims = []
     with sync_playwright() as p:
         b = p.chromium.launch()
         g = b.new_page()
         g.goto((HERE / "studio.html").as_uri())
         g.evaluate("ready.then(()=>1)")
+        g.evaluate("a=>init(...a)", [1080, 1920] if khari else [1920, 1080])
+        g.evaluate("s=>{window.ST=s}", k["scenes"])
+        for i, s in enumerate(k["scenes"]):
+            foto(g, path.parent, s, i)
+            im = Image.open(io.BytesIO(base64.b64decode(g.evaluate("a=>frame(window.ST,...a)", [i, 0 if i == 0 else 135, i * 5.5])[23:])))
+            im.thumbnail((400, 711) if khari else (640, 360))
+            ims.append(im)
+        b.close()
+    c, (w, h) = 4 if khari else 3, ims[0].size
+    sheet = Image.new("RGB", (c * w, (len(ims) + c - 1) // c * h))
+    for i, im in enumerate(ims):
+        sheet.paste(im, (i % c * w, i // c * h))
+    out = path.with_name(path.stem + "-jhalak.jpg")
+    sheet.save(out, quality=90)
+    return out
+
+
+def thumbnail(k, out):
+    from playwright.sync_api import sync_playwright
+    s = next((s for s in k["scenes"] if s["tower"] in ("khokhla", "malba", "thos")), k["scenes"][0])
+    s = next((x for x in k["scenes"] if x.get("photo")), s)
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        g = b.new_page()
+        g.goto((HERE / "studio.html").as_uri())
+        g.evaluate("ready.then(()=>1)")
+        foto(g, out.parent, s, 0)
         out.write_bytes(base64.b64decode(g.evaluate("a=>thumb(...a)", [k["thumbnail"] or k["title"], s])[23:]))
         b.close()

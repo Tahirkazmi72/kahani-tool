@@ -1,6 +1,6 @@
 # Kahani
 
-Claude Code ka plugin: topic dein, YouTube video lein. 10 videos ki research, naya script (Urdu, English), awaaz, 3D animation, captions, music, lambi video aur Shorts.
+Claude Code ka plugin: topic dein, YouTube video lein. 10 videos ki research, naya script (Urdu, English), awaaz, asli tasveerein (muft license), animation, captions, music, lambi video aur Shorts.
 
 ## Install
 

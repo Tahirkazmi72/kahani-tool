@@ -35,6 +35,8 @@ def body(k):
     d = ok(k["description"])
     if k.get("sources"):
         d += "\n\nSources:\n" + "\n".join(k["sources"])
+    if k.get("photo_credits"):
+        d += "\n\nPhotos:\n" + "\n".join(k["photo_credits"])
     tags, total = [], 0
     for t in k.get("tags", []):
         t = ok(t).replace(",", " ").strip()

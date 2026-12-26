@@ -94,6 +94,32 @@ def mashhoor(din, kam_se_kam, talash):
     return sorted(out, key=lambda v: -v["views"])
 
 
+def title(talash, din=90):
+    """Isi topic ki sab se zyada dekhi gayi videos ke title aur tags: apna title aur tags banane ke liye."""
+    from collections import Counter
+    env("YOUTUBE_API_KEY")
+    baad = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=din)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ids = []
+    for q in talash:
+        r = yt("search", part="id", q=q, type="video", maxResults=50, order="viewCount", publishedAfter=baad)
+        ids += [i["id"]["videoId"] for i in r.get("items", []) if i["id"]["videoId"] not in ids]
+    vs = []
+    for a in range(0, len(ids), 50):
+        vs += yt("videos", part="snippet,statistics", id=",".join(ids[a:a + 50]))["items"]
+    vs.sort(key=lambda v: -int(v.get("statistics", {}).get("viewCount", 0)))
+    tag, videos = Counter(), Counter()
+    print("TITLE")
+    for v in vs[:30]:
+        n, s = int(v.get("statistics", {}).get("viewCount", 0)), v["snippet"]
+        print(f"{n:>12,} | {s['publishedAt'][:10]} | {s['channelTitle'][:22]} | {s['title']}")
+        for t in {t.lower().strip() for t in s.get("tags", [])}:
+            tag[t] += n
+            videos[t] += 1
+    print("\nTAGS (kitni videos mein | un ke kul views)")
+    for t, n in sorted(tag.items(), key=lambda x: (-videos[x[0]], -x[1]))[:45]:
+        print(f"{videos[t]:>3} | {n:>12,} | {t}")
+
+
 def topic(din, kam_se_kam, talash):
     env("YOUTUBE_API_KEY")
     out = mashhoor(din, kam_se_kam, talash or TALASH)
@@ -155,11 +181,20 @@ mood: raat (khatra, laal), shaam (umeed, shuruaat), thanda (tehqeeq, numbers), s
 tower: kahani ka nishaan, ek imarat jo us cheez ki jagah hai jis ki kahani hai:
   thos (khari hai), barhna (upar uthti hai), bujhna (battiyan band), khokhla (andar se khali, "fill" batata hai kitni asli hai, 0.03 se 1),
   log (kharkiyon mein kaam karte log), girna (gir jati hai, poori video mein ek dafa), malba (girne ke baad), khali (sirf shehar)
+photo: {"file":"P3.jpg","x":0.5,"y":0.5,"zoom":1} asli tasveer, documentary andaz. HAR scene mein yehi pehli pasand hai. x, y: tasveer ka aham hissa (0 se 1), jo screen ke upar wale hisse mein aata hai. zoom 1 se 2: chhoti cheez qareeb lane ke liye. "fit":"frame" chauri tasveer poori dikhane ke liye.
+  Tasveer "tasveer" command se aati hai. Sirf woh lagao jo baat se sach mein milti ho, kisi aur waqiye ki tasveer ko saboot na banao.
+art: cartoon, sirf jab munasib tasveer na mile. Roshan animated manzar, imarat ki jagah. Shorts ke HAR scene mein lagao, lambi video mein bhi jahan munasib ho. Jo baat ho rahi hai wohi dikhao:
+  robot (AI ka kirdar), jora (robot dulha dulhan), beti (do robot aur chota robot), bheer (bohat se robot, "count" 2 se 24),
+  angoothi, gupshup (do robot baatein karte), insan (taali bajata, ya feel ke mutabiq), saamna (insan aur robot),
+  band (switch OFF hota hai), paisa, phone (notifications), adalat (tarazu), chip (AI chip), sawal (bara ?), duniya,
+  joota, girawat (girta hua chart), dukaan (feel "udaas" ho to CLOSED)
+feel (robot, jora, beti, bheer, insan, saamna, sawal ke liye): khush, hairan, udaas, gussa, pyaar (pyaar insan par nahi)
 visual, in mein se ek. Likhai chhoti rakho, bari likhai 1 se 4 lafz:
+  {"type":"hook","top":"","text":""}   Shorts ka PEHLA scene: woh bara sawal jo log pehle se poochte hain, 4 se 7 lafz
   {"type":"title","top":"","big":"","bottom":""}
   {"type":"number","top":"","prefix":"$","value":1.5,"suffix":"arab","label":""}   value sirf number
   {"type":"stamp","top":"","text":""}
-  {"type":"bars","top":"","la":"pehli cheez","lb":"doosri cheez","items":[{"name":"2023","a":18,"b":4.5}]}   2 se 4 items, b zaroori nahi
+  {"type":"bars","top":"","la":"pehli cheez","lb":"doosri cheez","unit":"$","items":[{"name":"2023","a":18,"b":4.5}]}   2 se 4 items, b zaroori nahi
   {"type":"list","top":"","items":["","",""]}   2 se 5, har ek 6 lafz tak
   {"type":"compare","left":{"head":"","text":""},"right":{"head":"","text":""}}
   {"type":"card","head":"","text":"","foot":"","strike":false,"stamp":""}   khabar ya document. Asli alfaaz ka daawa na karo
@@ -168,7 +203,7 @@ visual, in mein se ek. Likhai chhoti rakho, bari likhai 1 se 4 lafz:
   {"type":"timeline","items":[{"year":"2016","text":""}]}   2 se 5
   {"type":"question","text":"","a":"","b":""}
   {"type":"follow","text":""}   sirf aakhri scene
-Ek jaisa visual lagatar do dafa na aaye."""
+Ek jaisa visual ya ek jaisa art lagatar do dafa na aaye. Art ke saath list aur timeline mein 3 items tak."""
 
 ZABAN = {
     "ur": """Zaban: aam bol chaal ki Urdu. "caption" Roman Urdu mein (a-z huroof), "say" wohi jumla Devanagari huroof mein,
@@ -185,7 +220,7 @@ Topic: {topic}
 
 Usool:
 - Kisi video ka jumla, tarteeb ya mazaq copy mat karo. Sirf facts lo, zaviya apna rakho.
-- Pehle do scene mein sab se bara sawal. Beech mein ek mor. Aakhir mein saaf raaye ("meri nazar mein"), phir follow.
+- Pehla jumla ek mashhoor sawal ho jo aam log waqai poochte hain (jaise "Kya AI ko pyaar ho sakta hai?"), aur video us ka sach jawab de. Beech mein ek mor. Aakhir mein saaf raaye ("meri nazar mein"), phir follow.
 - Ikhtilaf wali baat ko pakka mat batao, ilzaam ko ilzaam kaho.
 - Ek scene, ek jumla ya do chhote jumle, 8 se 20 lafz.
 - {hissa}
@@ -198,7 +233,9 @@ Sirf JSON do, aur kuch nahi:
 FACT SHEET:
 {facts}"""
 
-VIS = {"title", "number", "stamp", "bars", "list", "compare", "card", "chat", "people", "timeline", "question", "follow"}
+ART = {"robot", "jora", "beti", "bheer", "angoothi", "gupshup", "insan", "saamna", "band", "paisa", "phone", "adalat", "chip", "sawal", "duniya",
+       "joota", "girawat", "dukaan"}
+VIS = {"hook", "title", "number", "stamp", "bars", "list", "compare", "card", "chat", "people", "timeline", "question", "follow"}
 MOOD = {"raat", "shaam", "thanda", "subah"}
 TOWER = {"thos", "barhna", "bujhna", "khokhla", "log", "girna", "malba", "khali"}
 
@@ -213,6 +250,14 @@ def saaf(story, zaban):
         s["say"] = " ".join(str(s.get("say") or s["caption"]).split())
         s["mood"] = s.get("mood") if s.get("mood") in MOOD else "raat"
         s["tower"] = s.get("tower") if s.get("tower") in TOWER else "thos"
+        if not isinstance(s.get("photo"), dict) or not re.fullmatch(r"P\d+\.jpg", str(s["photo"].get("file"))):
+            s.pop("photo", None)
+        if s.get("photo"):
+            s["tower"] = "khali"
+        if s.get("art") in ART:
+            s["tower"] = "khali"
+        else:
+            s.pop("art", None)
         v = s.get("visual")
         if not isinstance(v, dict) or v.get("type") not in VIS:
             v = {"type": "title", "big": " ".join(s["caption"].split()[:4])}
@@ -367,6 +412,22 @@ def check(d):
             print(f"{f.name}: scene {badla} ka visual theek nahi tha, sada title laga diya")
         if zaban == "ur" and any(re.search("[A-Za-z]", s["say"]) for s in k["scenes"]):
             print(f"{f.name}: kuch 'say' mein English huroof hain, unhein Devanagari mein likhein")
+        if f.stem.startswith("short"):
+            sc = k["scenes"]
+            if sc[0]["visual"]["type"] != "hook":
+                print(f"{f.name}: pehla scene 'hook' visual ka hona chahiye, bara sawal")
+            bina = [i for i, s in enumerate(sc, 1) if not s.get("art") and not s.get("photo")]
+            if bina:
+                print(f"{f.name}: scene {bina} mein 'photo' ya 'art' nahi hai")
+            dohra = [i for i in range(2, len(sc) + 1) if sc[i - 1].get("art") and sc[i - 1]["art"] == sc[i - 2].get("art")]
+            if dohra:
+                print(f"{f.name}: scene {dohra} ka art pichle jaisa hai")
+        import photos
+        gum = photos.poori(d, k["scenes"])
+        if gum:
+            print(f"GALAT {f.name}: tasveer nahi mili {gum}")
+            galat = True
+        k["photo_credits"] = photos.credit(d, k["scenes"])
         k["sources"] = asal.get("sources") or links
         f.write_text(json.dumps(k, ensure_ascii=False, indent=1), encoding="utf-8")
         sab[f.stem] = k
@@ -420,7 +481,7 @@ def folder(naam):
 def haal():
     from importlib.util import find_spec
     env()
-    for lib in ("youtube_transcript_api", "sherpa_onnx", "numpy", "playwright", "imageio_ffmpeg"):
+    for lib in ("youtube_transcript_api", "sherpa_onnx", "numpy", "playwright", "imageio_ffmpeg", "PIL"):
         print(("theek " if find_spec(lib) else "NAHI  ") + lib)
     if find_spec("playwright"):
         from playwright.sync_api import sync_playwright
@@ -454,6 +515,13 @@ def main():
     t.add_argument("--views", type=int, default=100_000, help="kam se kam views")
     j = sub.add_parser("transcripts", help="sirf 10 videos ke transcript jama karein (Claude key nahi chahiye)")
     j.add_argument("topic", nargs="+")
+    x = sub.add_parser("tasveer", help="muft license wali asli tasveerein")
+    x.add_argument("folder")
+    x.add_argument("talash", nargs="+", help="English lafz, har ek quotes mein")
+    x = sub.add_parser("title", help="isi topic ki mashhoor videos ke title aur tags")
+    x.add_argument("talash", nargs="+")
+    x = sub.add_parser("jhalak", help="har scene ki ek tasveer, video banane se pehle")
+    x.add_argument("folder")
     c = sub.add_parser("check", help="script ke .json jaanchein")
     c.add_argument("folder")
     sub.add_parser("format", help="script ka format dikhayein")
@@ -481,6 +549,15 @@ def main():
         env("YOUTUBE_API_KEY")
         out, docs = jama(" ".join(a.topic).strip())
         print(f"\n{len(docs)} transcript jama hue.\nFOLDER: {out}")
+    elif a.kaam == "tasveer":
+        import photos
+        photos.tasveer(folder(a.folder), a.talash)
+    elif a.kaam == "jhalak":
+        import video
+        for f in sorted(folder(a.folder).glob("*-??.json")):
+            print("Dekhein:", video.jhalak(f))
+    elif a.kaam == "title":
+        title(a.talash)
     elif a.kaam == "check":
         check(folder(a.folder))
     elif a.kaam == "format":
