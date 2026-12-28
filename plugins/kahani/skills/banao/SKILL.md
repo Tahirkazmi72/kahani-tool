@@ -48,14 +48,20 @@ Run `KAHANI format` for the JSON format, scene types and language rules. Write `
 
 - About 8 or 9 scenes per minute, one idea each, 8 to 20 words. Shorts: 6 or 7 scenes, 35 to 50 seconds.
 - Open with one famous question that ordinary people already ask, tied to the story ("Kya AI ko pyaar ho sakta hai?"), and answer it honestly before the end. Never ask one the facts cannot address.
-- Shorts: scene 1 uses the `hook` visual with that question; every scene has a real `photo` (see below), different from the one before; the last scene asks viewers something they can answer in one word.
+- Shorts: scene 1 uses the `hook` visual with that question; every scene has a real `photo` or a moving `anim` (see below), different from the one before; the last scene asks viewers something they can answer in one word.
 - Put a turn in the middle. End with the user's opinion, then `follow`.
 - Take facts only. Never reuse a video's sentences, order or jokes.
-- Call an accusation an accusation, and include the denial if there is one. Give `source` for numbers and accusations. Set `"check": true` on anything still unconfirmed.
+- Call an accusation an accusation, and include the denial if there is one. Give `source` for numbers and accusations; Shorts do not show it on screen, so name the sources in the description. Set `"check": true` on anything still unconfirmed.
 - For Urdu, `say` is entirely in Devanagari, with numbers and English names spelled out as they sound.
 - Write long videos in parts of about 25 scenes, without repeating.
 
 **Pictures, for every video.** The look is a documentary: real photographs, slow camera moves, film colour. Run `KAHANI tasveer "<folder>" "search one" "search two"` with 5 to 8 short English searches (the brand, the place, the object), then open `photos/sab.jpg` and choose by eye. Prefer sharp photos at least 1000 px high whose subject survives a vertical crop; set `x` and `y` to that subject. Use a photo only for what it really shows, never as false evidence of an event, and avoid recognizable private people. Use the cartoon `art` only when no honest photo exists. Credits go into `photo_credits`; include them in the description.
+
+**Shorts show each photo full screen** in portrait, with the headline over the top third and the captions around two thirds down. Choose bright, sharp photos whose subject still fills a tall centre crop, keep `zoom` at 1 and never use `"fit":"frame"`. Scene 1 needs the brightest, clearest close-up, recognisable in half a second.
+
+**Moving picture.** When the video explains how something works, give the scene with the answer an `anim` in place of a photo: brake, mod, garmi, taar, dam, khidki, piston, axle, pani, or bahao for any other chain of 2 to 4 steps. `KAHANI format` lists them. Use one or two per video, only where the animation shows what the line says, with a short `title` or `stamp` visual. If none fits, keep the photo.
+
+**Sound.** Add `sfx` (phuss, train, engine, horn, thak, pani, hawa, bijli, tootna) to scene 1 when the topic has its own sound, and 1 to 3 times in the whole video.
 
 **Title and tags, for every video.** Run `KAHANI title "<topic>" "<topic> hindi"` (100 quota units per phrase). It lists the most viewed titles and tags on the same topic. Build the title from the search words those videos share, in a new order with your own wording, and never copy a whole title. Put the main search word in the first 40 characters and keep it under 90. Choose 8 to 12 tags that several of those videos use and that are true of this video; drop channel names, other people's names and anything the video does not cover. Titles must promise only what the video delivers.
 

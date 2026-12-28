@@ -82,6 +82,42 @@ def awaaz(k, d, tmp):
     return v / max(np.abs(v).max(), 1e-6) * .8
 
 
+def asar(naam, rng):
+    """Topic ki awaz (brake, train, engine...), code se bani hui: kisi ka copyright nahi."""
+    import numpy as np
+    L = {"phuss": 1.1, "train": 2.2, "engine": 1.8, "horn": 1.1, "thak": .7, "pani": 1.8, "hawa": 1.3, "bijli": .9, "tootna": 1.0}[naam]
+    N = int(L * R); x = np.arange(N) / R; f = np.fft.rfftfreq(N, 1 / R)
+
+    def shor(cut, w=.6):
+        y = np.fft.irfft(np.fft.rfft(rng.standard_normal(N)) * np.exp(-((np.log(f + 1) - np.log(cut)) / w) ** 2), N)
+        return y / np.abs(y).max()
+
+    if naam == "phuss":
+        y = (shor(5200, .55) + .5 * shor(2300, .5)) * np.minimum(1, x * 90) * np.exp(-3.4 * x) + .5 * shor(180) * np.exp(-30 * x)
+    elif naam == "train":
+        y = .22 * shor(110)
+        for a in (.05, .22, 1.0, 1.17):
+            z = np.clip(x - a, 0, None) * (x >= a)
+            y += (x >= a) * np.exp(-26 * z) * (np.sin(2 * np.pi * 190 * z) + .7 * np.sin(2 * np.pi * 1130 * z) * np.exp(-30 * z)) * .8
+    elif naam == "engine":
+        p = 2 * np.pi * np.cumsum(46 + 26 * np.minimum(1, x / 1.1)) / R
+        y = sum(np.sin(p * q) / q for q in (1, 2, 3, 4, 5)) * (.7 + .3 * np.sin(p / 2)) * .5 + .12 * shor(700)
+    elif naam == "horn":
+        y = sum(np.sin(2 * np.pi * q * x) + .4 * np.sin(4 * np.pi * q * x) for q in (311, 370, 466)) / 3 * np.minimum(1, x * 25)
+    elif naam == "thak":
+        y = sum(np.sin(2 * np.pi * q * x) * np.exp(-e * x) for q, e in ((410, 9), (1090, 13), (2350, 20))) / 2 + .5 * shor(1500) * np.exp(-60 * x)
+    elif naam == "pani":
+        y = shor(850, .7) * (.65 + .35 * np.sin(2 * np.pi * 7 * x + 2 * np.sin(2 * np.pi * 1.7 * x))) * np.minimum(1, x * 8)
+    elif naam == "hawa":
+        y = shor(700, .7) * np.sin(np.pi * x / L) ** 2
+    elif naam == "bijli":
+        y = np.sign(np.sin(2 * np.pi * 100 * x)) * .25 + shor(5000) * (rng.random(N // 480 + 1).repeat(480)[:N] > .72) * .8
+    else:
+        y = shor(1700, .8) * np.exp(-14 * x) + .8 * np.sin(2 * np.pi * 70 * x) * np.exp(-7 * x) + .4 * shor(3200) * np.exp(-9 * np.abs(x - .22))
+    y = y * np.minimum(1, (L - x) / .15)
+    return y / np.abs(y).max() * (1.15 if naam in ("train", "engine", "hawa") else .85)          # phone ke chhote speaker par bhi sunai de
+
+
 def music(k, vo):
     """Halka music aur awaazen, code se bani hui: kisi ka copyright nahi."""
     import numpy as np
@@ -131,6 +167,11 @@ def music(k, vo):
         if s["tower"] == "girna":
             noise(b + 1.4, 5, .5, 85, lambda u: np.minimum(1, u * 9) * (1 - u) ** 1.6)
             noise(b + 1.4, 4, .16, 500, lambda u: np.minimum(1, u * 6) * (1 - u) ** 2)
+    for i, (s, b) in enumerate(zip(k["scenes"], st)):
+        if s.get("sfx"):
+            add(b + (.12 if i else 0), asar(s["sfx"], rng))
+        if (s.get("anim") or {}).get("type") == "brake":
+            add(b + s["dur"] / FPS * .5, asar("phuss", rng))
     T = np.arange(n) / R
     m *= ((t - T) / 1.5).clip(0, 1)
     env = np.convolve(np.abs(vo[::480]), np.ones(25) / 25, "same")

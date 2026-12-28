@@ -183,6 +183,18 @@ tower: kahani ka nishaan, ek imarat jo us cheez ki jagah hai jis ki kahani hai:
   log (kharkiyon mein kaam karte log), girna (gir jati hai, poori video mein ek dafa), malba (girne ke baad), khali (sirf shehar)
 photo: {"file":"P3.jpg","x":0.5,"y":0.5,"zoom":1} asli tasveer, documentary andaz. HAR scene mein yehi pehli pasand hai. x, y: tasveer ka aham hissa (0 se 1), jo screen ke upar wale hisse mein aata hai. zoom 1 se 2: chhoti cheez qareeb lane ke liye. "fit":"frame" chauri tasveer poori dikhane ke liye.
   Tasveer "tasveer" command se aati hai. Sirf woh lagao jo baat se sach mein milti ho, kisi aur waqiye ki tasveer ko saboot na banao.
+anim: {"type":"...","labels":["",""]} chalti hui animation, "yeh kaise kaam karta hai" wale scene ke liye. Jis video mein koi cheez chalti, mudti, behti ya phailti ho, us ke jawab wale EK ya DO scene mein photo ki jagah yehi lagao. Sirf tab jab animation baat se sach mein milti ho. labels chhote rakho (2 se 4 lafz), na do to neeche wale lagte hain. Us scene mein visual "title" ya "stamp" ho, chhoti likhai ke saath.
+  brake (hawa wali brake: tank, pedal, phir PHUSS. labels: tank, pedal dabaya, pedal chhoda, awaz)
+  mod (rail ka dhalwaan pahiya mod par khisakta hai. labels: chhota ghera, bada ghera)
+  garmi (garmi se lamba hona, beech ka gap band: pul, patri. labels: sardi, garmi)
+  taar (train ki bijli ki taar terhi, ghisne ki jagah badalti hai. labels: 2)
+  dam (pani ka zor neeche zyada, deewar neeche moti. labels: upar, neeche, nateeja)
+  khidki (chaukor kone par zor aur daraar, gol par nahi. labels: chaukor, gol)
+  piston (engine ka dhamaka, piston, ghoomta pahiya. labels: 3)
+  axle (truck ka utha hua tyre bojh par neeche aata hai. labels: khali, bhara)
+  pani (station ka pipe train ka tank bharta hai. labels: tank, pipe)
+  bahao (koi bhi silsila, 2 se 4 dabbe jin mein kuch behta hai: labels zaroori, jaise ["Dam","Turbine","Bijli"])
+sfx: scene ke shuru mein asli jaisi awaz, code se bani hui: phuss, train, engine, horn, thak, pani, hawa, bijli, tootna. Topic ki apni awaz ho to PEHLE scene mein lagao, poori video mein 1 se 3 dafa. "brake" animation apni phuss khud lagati hai.
 art: cartoon, sirf jab munasib tasveer na mile. Roshan animated manzar, imarat ki jagah. Shorts ke HAR scene mein lagao, lambi video mein bhi jahan munasib ho. Jo baat ho rahi hai wohi dikhao:
   robot (AI ka kirdar), jora (robot dulha dulhan), beti (do robot aur chota robot), bheer (bohat se robot, "count" 2 se 24),
   angoothi, gupshup (do robot baatein karte), insan (taali bajata, ya feel ke mutabiq), saamna (insan aur robot),
@@ -236,6 +248,8 @@ FACT SHEET:
 ART = {"robot", "jora", "beti", "bheer", "angoothi", "gupshup", "insan", "saamna", "band", "paisa", "phone", "adalat", "chip", "sawal", "duniya",
        "joota", "girawat", "dukaan"}
 VIS = {"hook", "title", "number", "stamp", "bars", "list", "compare", "card", "chat", "people", "timeline", "question", "follow"}
+ANIM = {"brake", "mod", "garmi", "taar", "dam", "khidki", "piston", "axle", "pani", "bahao"}
+SFX = {"phuss", "train", "engine", "horn", "thak", "pani", "hawa", "bijli", "tootna"}
 MOOD = {"raat", "shaam", "thanda", "subah"}
 TOWER = {"thos", "barhna", "bujhna", "khokhla", "log", "girna", "malba", "khali"}
 
@@ -252,7 +266,16 @@ def saaf(story, zaban):
         s["tower"] = s.get("tower") if s.get("tower") in TOWER else "thos"
         if not isinstance(s.get("photo"), dict) or not re.fullmatch(r"P\d+\.jpg", str(s["photo"].get("file"))):
             s.pop("photo", None)
-        if s.get("photo"):
+        a = s.get("anim")
+        if isinstance(a, dict) and a.get("type") in ANIM:
+            s["anim"] = {"type": a["type"], "labels": [str(x) for x in a.get("labels") or []][:4]}
+            if a["type"] == "bahao" and len(s["anim"]["labels"]) < 2:
+                s.pop("anim")
+        else:
+            s.pop("anim", None)
+        if s.get("sfx") not in SFX:
+            s.pop("sfx", None)
+        if s.get("photo") or s.get("anim"):
             s["tower"] = "khali"
         if s.get("art") in ART:
             s["tower"] = "khali"
@@ -416,9 +439,11 @@ def check(d):
             sc = k["scenes"]
             if sc[0]["visual"]["type"] != "hook":
                 print(f"{f.name}: pehla scene 'hook' visual ka hona chahiye, bara sawal")
-            bina = [i for i, s in enumerate(sc, 1) if not s.get("art") and not s.get("photo")]
+            bina = [i for i, s in enumerate(sc, 1) if not s.get("art") and not s.get("photo") and not s.get("anim")]
             if bina:
-                print(f"{f.name}: scene {bina} mein 'photo' ya 'art' nahi hai")
+                print(f"{f.name}: scene {bina} mein 'photo', 'anim' ya 'art' nahi hai")
+            if not any(s.get("anim") for s in sc):
+                print(f"{f.name}: koi 'anim' nahi. Agar baat yeh hai ke cheez kaise chalti hai, to jawab wale scene mein lagayein")
             dohra = [i for i in range(2, len(sc) + 1) if sc[i - 1].get("art") and sc[i - 1]["art"] == sc[i - 2].get("art")]
             if dohra:
                 print(f"{f.name}: scene {dohra} ka art pichle jaisa hai")
