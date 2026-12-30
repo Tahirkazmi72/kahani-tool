@@ -4,6 +4,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 UA = {"User-Agent": "kahani-tool"}
 FI_TALASH = 6
+# Sirf yeh license chalte hain. SA, NC aur ND nahi. "Apni tasveer": user ne khud kheenchi. "Original diagram": khud banayi.
+MUFT = re.compile(r"CC0.*|Public domain|CC BY \d\.\d( [a-z]{2,4})?|Apni tasveer|Original diagram", re.I)
+# License muft ho tab bhi in par kisi company, film ya shakhs ka haq ho sakta hai
+KHATRA = re.compile(r"\b(logos?|wordmark|trademark|posters?|trailer|screenshots?|screen capture|album cover|book cover|movie still|film still|box art|advertisement)\b", re.I)
 
 
 def lao(url):
@@ -14,7 +18,7 @@ def lao(url):
         except urllib.error.HTTPError as e:
             if e.code not in (429, 503) or n == 3:
                 raise
-            time.sleep(4 * (n + 1))
+            time.sleep(3 * (n + 1))
 
 
 def commons(q):
@@ -23,7 +27,7 @@ def commons(q):
         r = json.loads(lao("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(dict(
         action="query", format="json", formatversion=2, generator="search", gsrnamespace=6, gsrsearch=q + " filetype:bitmap",
         gsrlimit=50, prop="imageinfo", iiprop="url|size|extmetadata", iiurlwidth=1920,
-        iiextmetadatafilter="LicenseShortName|Artist|ObjectName"))))
+        iiextmetadatafilter="LicenseShortName|Artist|ObjectName|Restrictions"))))
         if "error" not in r:
             break
         time.sleep(3 * (n + 1))
@@ -36,10 +40,23 @@ def commons(q):
         lic = m.get("LicenseShortName", "")
         if i.get("width", 0) < 1400 or i.get("height", 0) < 1000 or not i.get("thumburl"):
             continue
-        if re.fullmatch(r"(CC0.*|Public domain|CC BY \d\.\d.*)", lic, re.I):       # SA, NC aur ND nahi
+        if re.search("trademark|personality", m.get("Restrictions", ""), re.I) or KHATRA.search(p["title"].replace("_", " ")):
+            continue
+        if MUFT.fullmatch(lic) and (m.get("Artist") or not lic.upper().startswith("CC BY")):
             out.append({"url": i["thumburl"].split("?")[0], "width": i["width"], "height": i["height"], "title": re.sub(r"^File:|\.\w+$", "", p["title"]), "creator": m.get("Artist", "")[:60],
                         "license": lic, "page": i["descriptionurl"]})
     return out
+
+
+def openverse(q):
+    """Jab Wikimedia busy ho: Openverse par CC0 aur CC BY wali bari tasveerein. "Public domain" ka nishaan yahan koi bhi laga sakta hai, is liye nahi."""
+    r = json.loads(lao("https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(dict(
+        q=q, license="cc0,by", size="large", page_size=20))))
+    naam = {"cc0": "CC0", "by": "CC BY"}
+    return [{"url": x["url"], "width": x["width"], "height": x["height"], "title": x.get("title") or q, "creator": (x.get("creator") or "")[:60],
+             "license": f"{naam[x['license']]} {x.get('license_version') or ''}".strip() if x["license"] == "by" else naam[x["license"]],
+             "page": x["foreign_landing_url"]} for x in r.get("results", [])
+            if x.get("license") in naam and (x.get("creator") or x["license"] == "cc0") and not KHATRA.search(x.get("title") or "") and (x.get("width") or 0) >= 1000 and (x.get("height") or 0) >= 1000]
 
 
 def tasveer(d, talash):
@@ -53,8 +70,11 @@ def tasveer(d, talash):
         try:
             r = commons(q)
         except (OSError, ValueError) as e:
-            print(f"'{q}' nahi chali: {e}")
-            continue
+            try:
+                r = openverse(q)
+            except (OSError, ValueError, KeyError):
+                print(f"'{q}' nahi chali: {e}")
+                continue
         r = [x for x in r if x["url"] not in pehle]
         if not r:
             print(f"'{q}' par kuch nahi mila")
@@ -116,6 +136,30 @@ def poori(d, scenes):
     return gum
 
 
+def janch(d, scenes):
+    """Har tasveer ka license pakka hai? (galat, khabardar) wapas deta hai: galat par video nahi banti."""
+    f = d / "photos" / "credits.json"
+    led = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    galat, khabardar = [], []
+    for naam in dict.fromkeys(s["photo"]["file"] for s in scenes if s.get("photo")):
+        v = led.get(naam) or {}
+        lic = v.get("license") or ""
+        if not v:
+            galat.append(f"{naam}: license ka record nahi. 'tasveer' command se lein")
+        elif not MUFT.fullmatch(lic):
+            galat.append(f"{naam}: license '{lic}' nahi chalta")
+        elif lic.upper().startswith("CC BY") and not (v.get("by") and v.get("page")):
+            galat.append(f"{naam}: {lic} mein banane wale ka naam aur link zaroori hai")
+        elif KHATRA.search(v.get("title") or ""):
+            khabardar.append(f"{naam}: '{v['title'][:50]}' mein logo, poster ya screenshot ho sakta hai, badal dein")
+    return galat, khabardar
+
+
+def license_link(lic):
+    m = re.fullmatch(r"CC BY (\d\.\d)( [a-z]{2,4})?", lic, re.I)
+    return f" https://creativecommons.org/licenses/by/{m[1]}/{m[2].strip().lower() + '/' if m[2] else ''}" if m else ""
+
+
 def credit(d, scenes):
     """CC BY tasveer ka naam dena zaroori hai: description ke liye satrein."""
     f = d / "photos" / "credits.json"
@@ -124,7 +168,7 @@ def credit(d, scenes):
     for s in scenes:
         v = led.get((s.get("photo") or {}).get("file"))
         if v:
-            l = f"{v['title'][:60]} - {v['by'] or 'unknown'} ({v['license']}, edited) {v['page'].split('?')[0]}"
+            l = f"{v['title'][:60]} - {v['by'] or 'unknown'} ({v['license']}, edited) {v['page'].split('?')[0]}{license_link(v['license'])}"
             if l not in out:
                 out.append(l)
     return out

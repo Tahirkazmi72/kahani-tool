@@ -193,6 +193,14 @@ anim: {"type":"...","labels":["",""]} chalti hui animation, "yeh kaise kaam kart
   piston (engine ka dhamaka, piston, ghoomta pahiya. labels: 3)
   axle (truck ka utha hua tyre bojh par neeche aata hai. labels: khali, bhara)
   pani (station ka pipe train ka tank bharta hai. labels: tank, pipe)
+  qr (scan, phir QR ke teen kone ke dabbe 1 2 3, phir khaali kona. labels: teen nishaan, khaali kona)
+  ghoom (ulta QR code ghoom kar seedha samjha jata hai. labels: ulta, seedha)
+  charge (charger se battery bharti hai, kuch bijli garmi banti hai. labels: charger, battery, garmi)
+  touch (sookhi ungli ek jagah, paani ke qatre kai jagah touch. labels: sookhi, paani)
+  wifi (router ki lehrein, deewar ke paar signal kam. labels: router, paas, deewar ke paar)
+  gps (chaar satellite se phone apni jagah nikalta hai. labels: doori naapi, jagah mili)
+  tower (jahaz ka phone kai tower tak, phir airplane mode par signal band. labels: kai tower, signal band)
+  ungli (fingerprint ki lakeerein scan, phir khaas nishaan chune. labels: lakeerein, nishaan)
   bahao (koi bhi silsila, 2 se 4 dabbe jin mein kuch behta hai: labels zaroori, jaise ["Dam","Turbine","Bijli"])
 sfx: scene ke shuru mein asli jaisi awaz, code se bani hui: phuss, train, engine, horn, thak, pani, hawa, bijli, tootna. Topic ki apni awaz ho to PEHLE scene mein lagao, poori video mein 1 se 3 dafa. "brake" animation apni phuss khud lagati hai.
 art: cartoon, sirf jab munasib tasveer na mile. Roshan animated manzar, imarat ki jagah. Shorts ke HAR scene mein lagao, lambi video mein bhi jahan munasib ho. Jo baat ho rahi hai wohi dikhao:
@@ -248,7 +256,8 @@ FACT SHEET:
 ART = {"robot", "jora", "beti", "bheer", "angoothi", "gupshup", "insan", "saamna", "band", "paisa", "phone", "adalat", "chip", "sawal", "duniya",
        "joota", "girawat", "dukaan"}
 VIS = {"hook", "title", "number", "stamp", "bars", "list", "compare", "card", "chat", "people", "timeline", "question", "follow"}
-ANIM = {"brake", "mod", "garmi", "taar", "dam", "khidki", "piston", "axle", "pani", "bahao"}
+ANIM = {"brake", "mod", "garmi", "taar", "dam", "khidki", "piston", "axle", "pani", "bahao",
+        "qr", "ghoom", "charge", "touch", "wifi", "gps", "tower", "ungli"}
 SFX = {"phuss", "train", "engine", "horn", "thak", "pani", "hawa", "bijli", "tootna"}
 MOOD = {"raat", "shaam", "thanda", "subah"}
 TOWER = {"thos", "barhna", "bujhna", "khokhla", "log", "girna", "malba", "khali"}
@@ -452,6 +461,12 @@ def check(d):
         if gum:
             print(f"GALAT {f.name}: tasveer nahi mili {gum}")
             galat = True
+        bura, khabardar = photos.janch(d, k["scenes"])
+        for x in khabardar:
+            print(f"{f.name}: {x}")
+        if bura:
+            print(f"GALAT {f.name}: copyright {bura}")
+            galat = True
         k["photo_credits"] = photos.credit(d, k["scenes"])
         k["sources"] = asal.get("sources") or links
         f.write_text(json.dumps(k, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -609,6 +624,10 @@ def main():
             print("Yeh baatein pakki nahi hain:\n  " + "\n  ".join(shak))
             if not haan("Aap ne yeh check kar li hain?"):
                 sys.exit("Theek hai. Check karein ya .json se nikaal dein, phir dobara chalayein.")
+        import photos
+        bura = [f"{f.stem} {x}" for f in files for x in photos.janch(d, json.loads(f.read_text(encoding="utf-8"))["scenes"])[0]]
+        if bura:
+            sys.exit("Copyright ki wajah se video nahi bani:\n  " + "\n  ".join(bura))
         for f in files:
             print("Tayyar:", video.banao(f))
         print("\nPoori video dekhein. Phir: python kahani.py upload", f'"{d.name}"')

@@ -47,6 +47,10 @@ Home folder mein `Kahani`: `.env` (keys), `kahaniyan` (scripts aur videos), `awa
 3. Credentials, OAuth client ID, "Desktop app". JSON file `Kahani` folder mein `client_secret.json` naam se rakhein.
 4. `python kahani.py upload "folder ka naam"`. Video hamesha private jati hai.
 
+## Copyright
+
+Tasveerein sirf CC0, public domain aur CC BY. Jis tasveer ka license record na ho, us se video nahi banti. Music aur awazein code se banti hain. Photo credits description mein zaroor rakhein. Yeh khatra kam karta hai, guarantee nahi: koi bhi claim bhej sakta hai.
+
 ## Shukriya
 
 Fonts Anton aur Inter (SIL Open Font License). Awaaz: Kokoro (Apache 2.0), sherpa-onnx.

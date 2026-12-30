@@ -57,6 +57,16 @@ Run `KAHANI format` for the JSON format, scene types and language rules. Write `
 
 **Pictures, for every video.** The look is a documentary: real photographs, slow camera moves, film colour. Run `KAHANI tasveer "<folder>" "search one" "search two"` with 5 to 8 short English searches (the brand, the place, the object), then open `photos/sab.jpg` and choose by eye. Prefer sharp photos at least 1000 px high whose subject survives a vertical crop; set `x` and `y` to that subject. Use a photo only for what it really shows, never as false evidence of an event, and avoid recognizable private people. Use the cartoon `art` only when no honest photo exists. Credits go into `photo_credits`; include them in the description.
 
+**Copyright, for every video.** Use only material that is free to use:
+
+- Pictures come only from `KAHANI tasveer` (CC0, public domain, CC BY). Never take one from Google Images, a news site, a company site, social media or another video, and never a video clip. `check` and `video` refuse a picture with no licence record. For a photo the user took, add it to `photos/credits.json` with `"license":"Apni tasveer"`, only when the user says it is theirs.
+- Look at each chosen picture: leave out logos, posters, screenshots, packaging, artwork and TV frames, even when the licence is free.
+- Music and sounds are only the ones the tool generates. Never add a song or a downloaded track.
+- The voice is the tool's or the user's own, never an imitation of someone else.
+- Avoid a "downfall" or criticism story about one named company or coaching institute; tell the general question without the name. If the user still wants it, say first that such videos draw removal requests.
+- Keep every line of `photo_credits` in the description.
+- Never re-upload a video that was removed for copyright. Never promise that a video cannot get a claim.
+
 **Shorts show each photo full screen** in portrait, with the headline over the top third and the captions around two thirds down. Choose bright, sharp photos whose subject still fills a tall centre crop, keep `zoom` at 1 and never use `"fit":"frame"`. Scene 1 needs the brightest, clearest close-up, recognisable in half a second.
 
 **Moving picture.** When the video explains how something works, give the scene with the answer an `anim` in place of a photo: brake, mod, garmi, taar, dam, khidki, piston, axle, pani, or bahao for any other chain of 2 to 4 steps. `KAHANI format` lists them. Use one or two per video, only where the animation shows what the line says, with a short `title` or `stamp` visual. If none fits, keep the photo.

@@ -33,10 +33,10 @@ def body(k):
     """YouTube < aur > qabool nahi karta; title 100 huroof, description 5000 bytes, tags 500 huroof."""
     ok = lambda s: s.replace("<", "").replace(">", "")
     d = ok(k["description"])
+    if k.get("photo_credits"):       # pehle: description lambi ho to credits na katein, CC BY mein zaroori hain
+        d += "\n\nPhotos:\n" + "\n".join(k["photo_credits"])
     if k.get("sources"):
         d += "\n\nSources:\n" + "\n".join(k["sources"])
-    if k.get("photo_credits"):
-        d += "\n\nPhotos:\n" + "\n".join(k["photo_credits"])
     tags, total = [], 0
     for t in k.get("tags", []):
         t = ok(t).replace(",", " ").strip()
